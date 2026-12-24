@@ -2,6 +2,7 @@ manifest_version = 1
 
 [backend]
 default_ref = "v9.7.1"
+mirror_url = "https://github.com/Kitware/VTK.git"
 name = "vtk"
 url = "https://gitlab.kitware.com/vtk/vtk.git"
 

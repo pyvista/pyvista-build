@@ -1095,15 +1095,36 @@ class Builder:
                     self._existing_checkout(source)
                     self._load_manifest()
                     return
+            mirror = None
+            if cfg.url is None and cfg.backend not in BACKENDS and shipped is not None:
+                mirror = find_manifest(cfg.backend, None).mirror_url
             url, ref = cfg.url or url, cfg.ref or ref
             if replacing:
                 _remove_tree(cfg.src_dir)
-            self.git('clone', '--progress', '--filter=blob:none', url, str(cfg.src_dir))
+            self._clone(url, mirror)
             if ref is None:
                 ref = find_manifest(cfg.backend, cfg.src_dir).default_ref
             self.git('-c', 'advice.detachedHead=false', 'checkout', ref, cwd=cfg.src_dir)
 
         self._load_manifest()
+
+    def _clone(self, url: str, mirror: str | None) -> None:
+        """Clone a URL into the source directory, or its mirror when that fails."""
+        src_dir = self.config.src_dir
+        clone = ('clone', '--progress', '--filter=blob:none')
+        if mirror is None:
+            self.git(*clone, url, str(src_dir))
+            return
+        try:
+            self.git(*clone, url, str(src_dir))
+        except BuildError:
+            self.say(
+                f'Cloning from [bold]{escape(url)}[/bold] failed. Cloning from its mirror '
+                f'[bold]{escape(mirror)}[/bold] instead.'
+            )
+            if src_dir.exists():
+                _remove_tree(src_dir)
+            self.git(*clone, mirror, str(src_dir))
 
     def _load_manifest(self) -> None:
         """Load the manifest from the checkout, falling back to the shipped one."""

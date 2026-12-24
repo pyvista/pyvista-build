@@ -398,6 +398,51 @@ def test_clone_checks_out_the_cloned_default_ref(tmp_path: Path, mocker: MockerF
     assert calls.call_args_list[-1].args == ('-c', 'advice.detachedHead=false', 'checkout', 'v1')
 
 
+def _failing_clone(cfg: BuildConfig, failing_url: str, *, partial: bool = True):
+    """Return a ``git`` stand-in whose clone of one URL fails, with or without a partial tree."""
+
+    def git(*args, **_):
+        if args[0] != 'clone':
+            return
+        assert not cfg.src_dir.exists()
+        failing = args[-2] == failing_url
+        if partial or not failing:
+            cfg.src_dir.mkdir(parents=True)
+            (cfg.src_dir / 'partial').write_text('')
+        if failing:
+            msg = 'Command failed'
+            raise BuildError(msg)
+
+    return git
+
+
+@pytest.mark.usefixtures('no_tools')
+@pytest.mark.parametrize('partial', [True, False])
+def test_clone_falls_back_to_the_mirror(tmp_path: Path, mocker: MockerFixture, partial):
+    manifest = find_manifest('vtk', None)
+    cfg = _config(tmp_path, dry_run=False)
+    console = Console(record=True, width=4000, force_terminal=False)
+    builder = Builder(cfg, console)
+    git = _failing_clone(cfg, manifest.url, partial=partial)
+    calls = mocker.patch.object(builder, 'git', side_effect=git)
+    builder.phase_source()
+    cloned = [call.args[-2] for call in calls.call_args_list if call.args[0] == 'clone']
+    assert cloned == [manifest.url, manifest.mirror_url]
+    assert calls.call_args_list[-1].args[-2:] == ('checkout', manifest.default_ref)
+    assert f'Cloning from {manifest.url} failed' in console.export_text()
+
+
+@pytest.mark.usefixtures('no_tools')
+def test_clone_of_a_url_has_no_mirror(tmp_path: Path, mocker: MockerFixture):
+    url = 'https://example.invalid/vtk.git'
+    cfg = _config(tmp_path, url=url, dry_run=False)
+    builder = Builder(cfg, Console(quiet=True))
+    calls = mocker.patch.object(builder, 'git', side_effect=_failing_clone(cfg, url))
+    with pytest.raises(BuildError, match='Command failed'):
+        builder.phase_source()
+    assert calls.call_count == 1
+
+
 def test_version_command_failure(tmp_path: Path, mocker: MockerFixture):
     src = tmp_path / 'src'
     (src / '.git').mkdir(parents=True)

@@ -67,6 +67,7 @@ def test_shipped_vtk_manifest_loads():
     assert 'rendering' in manifest.groups
     assert manifest.groups['headless'].os == ('linux',)
     assert find_manifest('vtk', None).path == path
+    assert manifest.mirror_url == 'https://github.com/Kitware/VTK.git'
 
 
 def test_vtk_default_ref_is_a_release_tag():

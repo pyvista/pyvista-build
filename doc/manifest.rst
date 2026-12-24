@@ -82,6 +82,10 @@ is refused, so a backend that needs a newer format fails on an older
     Git URL to clone from. Optional for a manifest that is only ever built
     from an existing checkout.
 
+``mirror_url``
+    Git URL cloned when cloning ``url`` fails. Optional, and not used when
+    ``--url`` names the source.
+
 ``version_command``
     Command run inside the source tree, in place of ``git describe``, to
     print the wheel's version suffix. Its output becomes

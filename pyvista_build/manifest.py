@@ -146,6 +146,7 @@ class Manifest:
     import_name: str
     default_ref: str
     url: str | None
+    mirror_url: str | None
     version_command: str | None
     tools: dict[str, str]
     cmake_common: tuple[str, ...]
@@ -369,7 +370,7 @@ def parse_manifest(data: dict[str, Any], path: Path | None = None) -> Manifest:
     backend = _expect(data, 'backend', dict, where='manifest')
     _check_keys(
         backend,
-        ('name', 'import_name', 'default_ref', 'url', 'version_command'),
+        ('name', 'import_name', 'default_ref', 'url', 'mirror_url', 'version_command'),
         where='[backend]',
     )
     backend_name = _expect(backend, 'name', str, where='[backend]')
@@ -438,6 +439,7 @@ def parse_manifest(data: dict[str, Any], path: Path | None = None) -> Manifest:
         import_name=import_name,
         default_ref=_expect(backend, 'default_ref', str, where='[backend]'),
         url=_optional(backend, 'url', str, where='[backend]', default=None),
+        mirror_url=_optional(backend, 'mirror_url', str, where='[backend]', default=None),
         version_command=version_command,
         tools=dict(tools),
         cmake_common=_cmake_entries(cmake, 'common', where='[cmake]'),
