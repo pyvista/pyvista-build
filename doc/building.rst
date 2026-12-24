@@ -74,6 +74,8 @@ Ensure the tools the build needs are available.
 Get the VTK source to build.
 
 - Clones VTK into ``./vtk-build/src`` at the release tag PyVista supports.
+- When the clone from VTK's GitLab fails, VTK is cloned from its GitHub
+  mirror instead. A source named with ``--url`` has no mirror.
 - ``--ref`` picks another tag, branch, or commit. ``--build-dir`` puts
   everything somewhere else. ``--source DIR`` builds a checkout you already
   have.
